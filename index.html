@@ -18,7 +18,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 body{padding:calc(var(--st) + 8px) 16px calc(var(--sb) + 96px);overscroll-behavior-y:none;
- background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300' fill='none' stroke-linecap='round'%3E%3Ccircle cx='150' cy='150' r='140' stroke='%234a90c8' stroke-width='1.5' stroke-dasharray='120 30 40 60' opacity='.4'/%3E%3Ccircle cx='150' cy='150' r='122' stroke='%235bb8a8' stroke-width='5' stroke-dasharray='90 40 160 60' opacity='.5'/%3E%3Ccircle cx='150' cy='150' r='104' stroke='%23f39c2c' stroke-width='9' stroke-dasharray='140 90 60 120' opacity='.45'/%3E%3Ccircle cx='150' cy='150' r='88' stroke='%23e5624a' stroke-width='1.5' stroke-dasharray='6 10' opacity='.45'/%3E%3C/svg%3E") no-repeat right -150px top calc(var(--st) - 175px)/270px,radial-gradient(90% 40% at 100% 0,rgba(91,184,168,.10),transparent 70%),var(--bg)}
+ background:radial-gradient(90% 40% at 100% 0,rgba(91,184,168,.10),transparent 70%),var(--bg)}
 body.lock{overflow:hidden}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 18px}
 h1{font-size:21px;font-weight:300;letter-spacing:.3em;text-transform:uppercase;margin:0;line-height:1.2}
@@ -103,8 +103,8 @@ h2::before{content:"";width:12px;height:2px;border-radius:1px;background:var(--a
 .rw.lo input{color:var(--org)}
 .rw.hi input{color:#8fe0d2}
 .rw.hi::after{content:"↑";position:absolute;top:3px;right:8px;font-size:11px;color:var(--acc)}
-button.sn{appearance:none;border:1px solid var(--line);background:transparent;color:var(--muted);width:24px;height:24px;border-radius:50%;padding:0;font:inherit;font-size:12px;cursor:pointer;display:grid;place-items:center;margin:auto}
-button.sn.done{background:var(--teal-d);border-color:rgba(91,184,168,.6);color:#8fe0d2}
+.set .sn{appearance:none;border:1px solid var(--line);background:transparent;color:var(--muted);width:24px;height:24px;border-radius:50%;padding:0;font:inherit;font-size:12px;cursor:pointer;display:grid;place-items:center;margin:auto}
+.set .sn.done{background:var(--teal-d);border-color:rgba(91,184,168,.6);color:#8fe0d2}
 .tpl-it{display:block!important;cursor:default!important}
 .tpl-it .opts{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
 .mini{width:42px;background:var(--field);border:1px solid transparent;border-radius:8px;padding:6px 4px;color:var(--text);font:inherit;font-size:15px;text-align:center;outline:none}
@@ -118,6 +118,10 @@ select.mini{width:auto;padding:6px 8px;appearance:none}
 #timer .pr{fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round}
 #timer .tt{font-size:20px;font-weight:500;min-width:54px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 #timer button{appearance:none;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:13px;height:32px;min-width:40px;border-radius:999px;cursor:pointer;padding:0 8px}
+#timer.idle{padding:0;border-color:var(--line)}
+#timer .go{display:flex;align-items:center;gap:10px;border:0;height:auto;padding:6px 16px 6px 6px;font-size:15px;color:var(--text)}
+#timer .go .tt{font-size:17px;min-width:0;color:var(--muted)}
+#timer .go .gl{color:#8fe0d2;font-weight:500;white-space:nowrap}
 #timer.done{border-color:var(--org);animation:pulse 1s ease-in-out infinite}
 #timer.done .tt{color:var(--org)}
 @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(243,156,44,.18),0 6px 24px rgba(0,0,0,.35)}}
@@ -195,7 +199,7 @@ const REGIONS=[
   ['Beine',['Beinstrecker','Beinbeuger','Adduktoren','Abduktoren','Waden']],
 ];
 const MUSCLES=REGIONS.flatMap(r=>r[1]);
-const REST_DEFAULT=120,REST_OPTS=[45,60,90,120,150,180,240];
+const REST_DEFAULT=120;
 const mmss=t=>`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;
 const rangeStr=o=>o.rmin&&o.rmax?(o.rmin==o.rmax?`${o.rmin}`:`${o.rmin}–${o.rmax}`):o.rmin?`${o.rmin}+`:o.rmax?`≤${o.rmax}`:'';
 function repCls(en,v){const r=num(v);if(!(r>0))return'';const lo=num(en.rmin),hi=num(en.rmax);if(lo&&r<lo)return'lo';if(hi&&r>hi)return'hi';return(lo||hi)?'ok':''}
@@ -236,7 +240,7 @@ function perfHistory(exId){ // newest first: [{date,sets}]
 const lastPerf=exId=>perfHistory(exId)[0]||null;
 function entryFor(exId,n,o={}){
   const lp=lastPerf(exId);n=n||(lp?lp.sets.length:3);
-  return{exId,rmin:o.rmin||'',rmax:o.rmax||'',rest:o.rest||REST_DEFAULT,link:!!o.link,sets:Array.from({length:n},(_,j)=>{const p=lp&&lp.sets[Math.min(j,lp.sets.length-1)];return{w:p?fmt(num(p.w)??0):'',r:''}})};
+  return{exId,rmin:o.rmin||'',rmax:o.rmax||'',link:!!o.link,sets:Array.from({length:n},(_,j)=>{const p=lp&&lp.sets[Math.min(j,lp.sets.length-1)];return{w:p?fmt(num(p.w)??0):'',r:''}})};
 }
 function groupByMuscle(exs){return MUSCLES.map(m=>[m,exs.filter(e=>e.primary[0]===m).sort((a,b)=>a.name.localeCompare(b.name,'de'))]).filter(g=>g[1].length)}
 // Supersätze: item.link=true heißt "mit der nächsten Übung verbunden"
@@ -274,13 +278,13 @@ function vTrain(){
 function exBlock(en,i,lab){
   const ex=exById(en.exId),lp=lastPerf(en.exId),rs=rangeStr(en),hi=num(en.rmax);
   const prog=lp&&hi&&lp.sets.every(x=>num(x.r)>=hi);
-  const rows=en.sets.map((s,j)=>{const ph=lp&&lp.sets[j];return`<div class="set"><button class="sn${isDone(s)?' done':''}" data-a="rest" data-i="${i}" aria-label="Pause starten">${j+1}</button><input inputmode="decimal" autocomplete="off" data-in="set" data-i="${i}" data-j="${j}" data-f="w" value="${esc(s.w)}" placeholder="${ph?fmt(num(ph.w)??0):'kg'}"><span class="x">×</span><span class="rw ${repCls(en,s.r)}"><input inputmode="numeric" autocomplete="off" data-in="set" data-i="${i}" data-j="${j}" data-f="r" value="${esc(s.r)}" placeholder="${ph?num(ph.r):(rs||'Wdh')}"></span><button class="icon sm muted" data-a="delSet" data-i="${i}" data-j="${j}" aria-label="Satz löschen">−</button></div>`}).join('');
+  const rows=en.sets.map((s,j)=>{const ph=lp&&lp.sets[j];return`<div class="set"><span class="sn${isDone(s)?' done':''}">${j+1}</span><input inputmode="decimal" autocomplete="off" data-in="set" data-i="${i}" data-j="${j}" data-f="w" value="${esc(s.w)}" placeholder="${ph?fmt(num(ph.w)??0):'kg'}"><span class="x">×</span><span class="rw ${repCls(en,s.r)}"><input inputmode="numeric" autocomplete="off" data-in="set" data-i="${i}" data-j="${j}" data-f="r" value="${esc(s.r)}" placeholder="${ph?num(ph.r):(rs||'Wdh')}"></span><button class="icon sm muted" data-a="delSet" data-i="${i}" data-j="${j}" aria-label="Satz löschen">−</button></div>`}).join('');
   return`<div class="row"><div class="grow tap" data-a="exInfo" data-id="${en.exId}"><div class="exn">${lab?`<span class="lab">${lab}</span>`:''}${esc(exName(en.exId))}</div>
     <div class="last small">${lp?`Zuletzt ${dfmt(lp.date)}: <b>${lp.sets.map(setStr).join(' · ')}</b>`:'Erstes Mal'}${prog?' · <span class="prog">↑ Gewicht steigern</span>':''}</div></div>
     ${photos[en.exId]?`<img class="thumb" src="${photos[en.exId]}" data-a="exInfo" data-id="${en.exId}" alt="">`:''}</div>
-    <div class="meta"><button class="pill${rs?' rr':''}" data-a="setRange" data-i="${i}">${rs?rs+' Wdh':'+ Wdh-Bereich'}</button><button class="pill" data-a="setRest" data-i="${i}">⏱ ${mmss(en.rest||REST_DEFAULT)} Pause</button></div>
+    <div class="meta"><button class="pill${rs?' rr':''}" data-a="setRange" data-i="${i}">${rs?rs+' Wdh':'+ Wdh-Bereich'}</button></div>
     ${ex&&ex.notes?`<div class="note small tap" data-a="exInfo" data-id="${en.exId}">${esc(ex.notes)}</div>`:''}
-    <div class="set head muted"><span>⏱</span><span>kg</span><span></span><span>Wdh</span><span></span></div>${rows}
+    <div class="set head muted"><span>#</span><span>kg</span><span></span><span>Wdh</span><span></span></div>${rows}
     <div class="row between"><button class="btn ghost" data-a="addSet" data-i="${i}">+ Satz</button><button class="btn ghost muted" data-a="delEntry" data-i="${i}">Entfernen</button></div>`;
 }
 function ringSVG(){
@@ -384,7 +388,7 @@ const SH={
       <div class="row"><button class="icon sm" data-a="tplUp" data-i="${i}" ${i?'':'disabled'} aria-label="Nach oben">↑</button><div class="grow">${lab[i]?`<span class="lab">${lab[i]}</span>`:''}${esc(exName(it.exId))}</div><button class="icon sm muted" data-a="tplDel" data-i="${i}" aria-label="Entfernen">×</button></div>
       <div class="opts"><div class="stepper"><button class="icon sm" data-a="tplSets" data-i="${i}" data-d="-1">−</button><span>${it.sets}</span><button class="icon sm" data-a="tplSets" data-i="${i}" data-d="1">+</button></div><span class="olbl">Sätze</span>
         <span style="flex:1"></span><input class="mini" inputmode="numeric" data-in="tplf" data-i="${i}" data-f="rmin" value="${esc(it.rmin)}" placeholder="8">–<input class="mini" inputmode="numeric" data-in="tplf" data-i="${i}" data-f="rmax" value="${esc(it.rmax)}" placeholder="12"><span class="olbl">Wdh</span></div>
-      <div class="opts"><span class="olbl">Pause</span><select class="mini" data-ch="tplRest" data-i="${i}">${REST_OPTS.map(o=>`<option value="${o}" ${o==(it.rest||REST_DEFAULT)?'selected':''}>${mmss(o)}</option>`).join('')}</select><span style="flex:1"></span>${i<d.items.length-1?`<button class="linkbtn${it.link?' on':''}" data-a="tplLink" data-i="${i}">${LINK_SVG}${it.link?'Supersatz mit nächster':'Supersatz'}</button>`:''}</div>
+      ${i<d.items.length-1?`<div class="opts" style="justify-content:flex-end"><button class="linkbtn${it.link?' on':''}" data-a="tplLink" data-i="${i}">${LINK_SVG}${it.link?'Supersatz mit nächster':'Supersatz'}</button></div>`:''}
     </div>`).join(''))(labels(d.items))}</div>`:''}
     <button class="btn block" data-a="tplAdd">+ Übung</button>
     ${d.id?'<button class="btn danger block" data-a="tplDelete" style="margin-top:28px">Vorlage löschen</button>':''}`},
@@ -418,11 +422,17 @@ function beep(){if(!actx)return;try{const t0=actx.currentTime;[0,.25,.5].forEach
 function timerUI(){
   const el=$('#timer'),r=S.active&&S.active.rest;
   if(r&&Date.now()-r.end>90000){delete S.active.rest;save()}
-  document.body.classList.toggle('timing',!!(S.active&&S.active.rest));
-  if(!S.active||!S.active.rest){el.className='';el.innerHTML='';if(tick){clearInterval(tick);tick=null}return}
-  if(!el.firstChild)el.innerHTML=`<svg viewBox="0 0 38 38"><circle cx="19" cy="19" r="15" class="tr"/><circle cx="19" cy="19" r="15" class="pr" stroke-dasharray="${TC.toFixed(1)}"/></svg><span class="tt"></span><button data-a="restAdj" data-d="-15">−15</button><button data-a="restAdj" data-d="15">+15</button><button data-a="restStop" aria-label="Timer beenden">✕</button>`;
-  const left=Math.max(0,Math.ceil((r.end-Date.now())/1000));
-  el.querySelector('.pr').setAttribute('stroke-dashoffset',(TC*(1-left/r.dur)).toFixed(1));
+  const run=!!(S.active&&S.active.rest),mode=!S.active?'':run?'run':'idle';
+  document.body.classList.toggle('timing',!!S.active);
+  if(!mode){el.className='';el.innerHTML='';el.dataset.mode='';if(tick){clearInterval(tick);tick=null}return}
+  if(el.dataset.mode!==mode){el.dataset.mode=mode;
+    const ring=`<svg viewBox="0 0 38 38"><circle cx="19" cy="19" r="15" class="tr"/><circle cx="19" cy="19" r="15" class="pr" stroke-dasharray="${TC.toFixed(1)}"/></svg>`;
+    el.innerHTML=mode==='run'
+      ?`${ring}<span class="tt"></span><button data-a="restAdj" data-d="-15">−15</button><button data-a="restAdj" data-d="15">+15</button><button data-a="restStop" aria-label="Timer beenden">✕</button>`
+      :`<button class="go" data-a="restGo">${ring}<span class="tt">${mmss(S.restDur||REST_DEFAULT)}</span><span class="gl">Pause starten</span></button>`}
+  if(mode==='idle'){el.className='on idle';el.querySelector('.pr').setAttribute('stroke-dashoffset',TC.toFixed(1));el.querySelector('.tt').textContent=mmss(S.restDur||REST_DEFAULT);if(tick){clearInterval(tick);tick=null}return}
+  const dur=(r.end-r.start)/1000,left=Math.max(0,Math.ceil((r.end-Date.now())/1000));
+  el.querySelector('.pr').setAttribute('stroke-dashoffset',(TC*(1-left/dur)).toFixed(1));
   el.querySelector('.tt').textContent=left?mmss(left):'Los!';
   el.className='on'+(left?'':' done');
   if(!left&&!r.beeped){r.beeped=true;save();beep()}
@@ -450,12 +460,12 @@ const A={
   addSet:d=>{const en=S.active.entries[d.i],p=en.sets[en.sets.length-1];en.sets.push({w:p?p.w:'',r:''});save();render()},
   delSet:d=>{S.active.entries[d.i].sets.splice(d.j,1);save();render()},
   delEntry:d=>{if(confirm('Übung aus diesem Training entfernen?')){const es=S.active.entries,i=Number(d.i);unlinkBefore(es,i);es.splice(i,1);save();render()}},
-  rest:d=>{ensureAudio();const sec=S.active.entries[d.i].rest||REST_DEFAULT;S.active.rest={end:Date.now()+sec*1000,dur:sec};save(true);timerUI()},
-  restAdj:d=>{const r=S.active.rest;if(!r)return;r.end=Math.max(Date.now(),r.end+Number(d.d)*1000);r.dur=Math.max(r.dur,Math.ceil((r.end-Date.now())/1000));r.beeped=false;save();timerUI()},
+  restGo:()=>{ensureAudio();const sec=S.restDur||REST_DEFAULT,t=Date.now();S.active.rest={start:t,end:t+sec*1000};save(true);timerUI()},
+  restAdj:d=>{const r=S.active.rest;if(!r)return;const now=Date.now();r.end=Math.max(now,r.end+Number(d.d)*1000);r.beeped=false;
+    S.restDur=Math.min(600,Math.max(15,Math.round((r.end-r.start)/15000)*15));save();timerUI()},
   restStop:()=>{if(S.active)delete S.active.rest;save();timerUI()},
   setRange:d=>{const en=S.active.entries[d.i],v=prompt('Wiederholungsbereich (z. B. 8-12):',en.rmin?`${en.rmin}-${en.rmax}`:'');if(v===null)return;
     const m=v.match(/(\d+)\s*[-–]?\s*(\d+)?/);en.rmin=m?m[1]:'';en.rmax=m?(m[2]||m[1]):'';save();render()},
-  setRest:d=>{const en=S.active.entries[d.i],v=prompt('Pause in Sekunden:',en.rest||REST_DEFAULT);if(v===null)return;const n=parseInt(v,10);if(n>0){en.rest=n;save();render()}},
   link:d=>{const e=S.active.entries[d.i];e.link=!e.link;save();render()},
   addEntry:()=>push({type:'pick',q:'',cb:id=>{const es=S.active.entries;if(es.length)es[es.length-1].link=false;es.push(entryFor(id));save()}}),
   finish:()=>{const a=S.active;
@@ -477,7 +487,7 @@ const A={
   tplUp:d=>{const its=cur().draft.items,i=Number(d.i);if(i>0){[its[i-1],its[i]]=[its[i],its[i-1]];its[i-1].link=its[i].link=false;if(i>1)its[i-2].link=false}renderSheet()},
   tplDel:d=>{const its=cur().draft.items,i=Number(d.i);unlinkBefore(its,i);its.splice(i,1);renderSheet()},
   tplLink:d=>{const it=cur().draft.items[d.i];it.link=!it.link;renderSheet()},
-  tplAdd:()=>{const s=cur();push({type:'pick',q:'',cb:id=>{const its=s.draft.items;if(its.length)its[its.length-1].link=false;its.push({exId:id,sets:3,rmin:'',rmax:'',rest:REST_DEFAULT})}})},
+  tplAdd:()=>{const s=cur();push({type:'pick',q:'',cb:id=>{const its=s.draft.items;if(its.length)its[its.length-1].link=false;its.push({exId:id,sets:3,rmin:'',rmax:''})}})},
   tplSave:()=>{const dr=cur().draft;if(!dr.name.trim())return alert('Bitte einen Namen eingeben.');
     dr.name=dr.name.trim();if(dr.id){S.templates[S.templates.findIndex(t=>t.id===dr.id)]=dr}else{dr.id=uid();S.templates.push(dr)}
     save(true);stack.pop();render()},
@@ -518,7 +528,6 @@ const IN={
 const CH={
   photo:async(d,t)=>{const f=t.files[0];if(!f)return;try{const b=await resizeImage(f),s=cur();if(s.preview)URL.revokeObjectURL(s.preview);s.photoBlob=b;s.photoDel=false;s.preview=URL.createObjectURL(b);renderSheet()}catch(e){alert(e.message)}},
   statEx:(d,t)=>{statEx=t.value;render()},
-  tplRest:(d,t)=>{cur().draft.items[d.i].rest=Number(t.value)},
   import:async(d,t)=>{const f=t.files[0];t.value='';if(!f)return;
     try{const j=JSON.parse(await f.text());if(j.app!=='satzbuch'||!j.state)throw new Error('Keine Satzbuch-Backupdatei.');
       if(!confirm('Backup importieren? Alle aktuellen Daten auf diesem Gerät werden ersetzt.'))return;
