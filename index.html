@@ -127,6 +127,17 @@ select.mini{width:auto;padding:6px 8px;appearance:none}
 @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(243,156,44,.18),0 6px 24px rgba(0,0,0,.35)}}
 .searchbar{position:sticky;top:44px;z-index:2;background:#2f2d30;padding:4px 0 8px;display:flex;gap:8px}
 .newrow{border:1px dashed rgba(91,184,168,.6)!important;background:var(--teal-d);border-radius:12px;color:#8fe0d2;margin:8px 0 0;padding:12px 14px;cursor:pointer;display:flex;align-items:center;gap:10px}
+/* collapsed cards */
+.card.open{scroll-margin-top:calc(var(--st) + 10px)}
+.card.col{cursor:pointer;padding:12px 14px}
+.card.col .crow+.crow{margin-top:8px}
+.cn{font-weight:500;font-size:16px}
+.cs{margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;padding-top:2px}
+.card.col.fin{border-color:rgba(91,184,168,.45)}
+.card.col.fin .cc{color:#8fe0d2}
+.card.col.fin .cn{color:var(--muted)}
+.card.col .sstag{margin-bottom:6px}
 /* forms */
 .field{width:100%;background:var(--field);border:1px solid transparent;border-radius:12px;padding:12px 14px;color:var(--text);font:inherit;font-size:16px;outline:none;resize:vertical}
 .field:focus{border-color:var(--acc)}
@@ -292,13 +303,23 @@ function ringSVG(){
   const C=2*Math.PI*21,f=t?d/t:0;
   return`<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="26" class="o"/><circle cx="27" cy="27" r="21" class="tr"/><circle cx="27" cy="27" r="21" class="pr" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-f)).toFixed(1)}"/></svg><span>${d}/${t}</span>`;
 }
+function colCard(g,lab,gi){
+  const a=S.active;let D=0,T=0;
+  const rows=g.map(i=>{const en=a.entries[i],done=en.sets.filter(isDone),rs=rangeStr(en);D+=done.length;T+=en.sets.length;
+    return`<div class="crow"><div class="grow"><div class="cn">${lab[i]?`<span class="lab">${lab[i]}</span>`:''}${esc(exName(en.exId))}</div><div class="small muted cs">${done.length?done.map(setStr).join(' · '):(rs?rs+' Wdh · ':'')+en.sets.length+' Sätze offen'}</div></div></div>`}).join('');
+  const fin=T&&D===T;
+  return`<div class="card col${g.length>1?' ss':''}${fin?' fin':''}" data-a="openG" data-i="${g[0]}">${g.length>1?`<div class="sstag"><span>Supersatz ${lab[g[0]][0]}</span></div>`:''}<div class="row" style="align-items:flex-start"><div class="grow">${rows}</div><span class="cc">${fin?'✓ ':''}${D}/${T}</span></div></div>`;
+}
 function vActive(){
   const a=S.active,lab=labels(a.entries),gs=chains(a.entries);
+  let open=a.open??0;if(open>=a.entries.length)open=a.entries.length-1;
+  const og=gs.findIndex(g=>g.includes(open));
   const parts=gs.map((g,gi)=>{
-    const body=g.length>1
-      ?`<div class="card ss"><div class="sstag"><span>Supersatz ${lab[g[0]][0]}</span></div>${g.map((i,k)=>`<div class="mem">${exBlock(a.entries[i],i,lab[i])}${k<g.length-1?`<div class="linker" style="margin:4px 0 0"><button class="unlink" data-a="link" data-i="${i}">Verbindung lösen</button></div>`:''}</div>`).join('')}</div>`
-      :`<div class="card">${exBlock(a.entries[g[0]],g[0])}</div>`;
-    const linker=gi<gs.length-1?`<div class="linker"><button class="linkbtn" data-a="link" data-i="${g[g.length-1]}">${LINK_SVG}Supersatz</button></div>`:'';
+    const isOpen=gi===og;
+    const body=!isOpen?colCard(g,lab,gi):g.length>1
+      ?`<div class="card ss open"><div class="sstag"><span>Supersatz ${lab[g[0]][0]}</span></div>${g.map((i,k)=>`<div class="mem">${exBlock(a.entries[i],i,lab[i])}${k<g.length-1?`<div class="linker" style="margin:4px 0 0"><button class="unlink" data-a="link" data-i="${i}">Verbindung lösen</button></div>`:''}</div>`).join('')}</div>`
+      :`<div class="card open">${exBlock(a.entries[g[0]],g[0])}</div>`;
+    const linker=gi<gs.length-1&&(gi===og||gi+1===og)?`<div class="linker"><button class="linkbtn" data-a="link" data-i="${g[g.length-1]}">${LINK_SVG}Supersatz</button></div>`:'';
     return body+linker}).join('');
   return`<header><div class="grow"><h1>${esc(a.name)}</h1><div class="sub">gestartet ${new Date(a.date).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})}</div></div><div class="ring" id="ring">${ringSVG()}</div><button class="btn acc" data-a="finish">Fertig</button></header>
   ${parts}
@@ -415,6 +436,8 @@ function renderSheet(){
 }
 function push(s){stack.push(s);renderSheet()}
 
+function focusOpen(){const el=document.querySelector('.card.open');if(el)el.scrollIntoView({block:'start',behavior:'smooth'})}
+
 /* ---------- rest timer ---------- */
 let tick=null,actx=null;const TC=2*Math.PI*15;
 function ensureAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
@@ -459,15 +482,16 @@ const A={
     save(true);render();scrollTo(0,0)},
   addSet:d=>{const en=S.active.entries[d.i],p=en.sets[en.sets.length-1];en.sets.push({w:p?p.w:'',r:''});save();render()},
   delSet:d=>{S.active.entries[d.i].sets.splice(d.j,1);save();render()},
-  delEntry:d=>{if(confirm('Übung aus diesem Training entfernen?')){const es=S.active.entries,i=Number(d.i);unlinkBefore(es,i);es.splice(i,1);save();render()}},
+  delEntry:d=>{if(confirm('Übung aus diesem Training entfernen?')){const a=S.active,es=a.entries,i=Number(d.i);unlinkBefore(es,i);es.splice(i,1);if((a.open??0)>i)a.open--;a.open=Math.max(0,Math.min(a.open??0,es.length-1));save();render()}},
   restGo:()=>{ensureAudio();const sec=S.restDur||REST_DEFAULT,t=Date.now();S.active.rest={start:t,end:t+sec*1000};save(true);timerUI()},
   restAdj:d=>{const r=S.active.rest;if(!r)return;const now=Date.now();r.end=Math.max(now,r.end+Number(d.d)*1000);r.beeped=false;
     S.restDur=Math.min(600,Math.max(15,Math.round((r.end-r.start)/15000)*15));save();timerUI()},
   restStop:()=>{if(S.active)delete S.active.rest;save();timerUI()},
   setRange:d=>{const en=S.active.entries[d.i],v=prompt('Wiederholungsbereich (z. B. 8-12):',en.rmin?`${en.rmin}-${en.rmax}`:'');if(v===null)return;
     const m=v.match(/(\d+)\s*[-–]?\s*(\d+)?/);en.rmin=m?m[1]:'';en.rmax=m?(m[2]||m[1]):'';save();render()},
+  openG:d=>{S.active.open=Number(d.i);save();render();focusOpen()},
   link:d=>{const e=S.active.entries[d.i];e.link=!e.link;save();render()},
-  addEntry:()=>push({type:'pick',q:'',cb:id=>{const es=S.active.entries;if(es.length)es[es.length-1].link=false;es.push(entryFor(id));save()}}),
+  addEntry:()=>push({type:'pick',q:'',cb:id=>{const es=S.active.entries;if(es.length)es[es.length-1].link=false;es.push(entryFor(id));S.active.open=es.length-1;save();requestAnimationFrame(focusOpen)}}),
   finish:()=>{const a=S.active;
     const entries=[];
     a.entries.forEach(e=>{const sets=e.sets.filter(isDone).map(s=>({w:num(s.w)??0,r:num(s.r)}));
