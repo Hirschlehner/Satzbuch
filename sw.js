@@ -1,5 +1,5 @@
 // Offline-Cache: online immer die neueste Version laden, offline aus dem Cache.
-const C = 'satzbuch-v2';
+const C = 'satzbuch-v3';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
