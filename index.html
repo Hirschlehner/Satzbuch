@@ -399,7 +399,7 @@ function vTpl(){
 function vEx(){
   const g=groupByMuscle(S.exercises);
   return`<header><h1>Übungen</h1><button class="icon acc" data-a="newEx" aria-label="Neue Übung">+</button></header>
-  ${g.length?g.map(([m,l])=>`<h2>${m}</h2><div class="card p0 list">${l.map(e=>{const sub=[...e.primary.slice(1),...e.secondary.map(x=>x+' ½')];return`<div class="item" data-a="exInfo" data-id="${e.id}">${thumbSm(e.id)}<div class="grow"><div>${esc(e.name)}</div>${sub.length?`<div class="muted small">${sub.join(', ')}</div>`:''}</div><span class="chev">›</span></div>`}).join('')}</div>`).join('')
+  ${g.length?g.map(([m,l])=>`<h2>${m}</h2><div class="card p0 list">${l.map(e=>{const sub=[...e.primary,...e.secondary.map(x=>x+' ½')];return`<div class="item" data-a="exInfo" data-id="${e.id}">${thumbSm(e.id)}<div class="grow"><div>${esc(e.name)}</div>${sub.length?`<div class="muted small">${sub.join(', ')}</div>`:''}</div><span class="chev">›</span></div>`}).join('')}</div>`).join('')
   :'<p class="muted hint">Noch keine Übungen. Tippe auf +, um deine erste Übung anzulegen.</p>'}
   <button class="btn block" data-a="seed" style="margin-top:18px">Standardübungen ergänzen</button>
   <p class="muted small center" style="margin-top:6px">Fügt gängige Übungen hinzu, die noch fehlen. Eigene bleiben unverändert.</p>`;
