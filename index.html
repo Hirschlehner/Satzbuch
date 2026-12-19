@@ -199,7 +199,8 @@ nav::after{content:"";position:absolute;left:0;right:0;top:100%;height:240px;bac
 nav button{appearance:none;border:0;background:none;color:rgba(239,227,207,.6);font:400 11px/1.2 inherit;letter-spacing:.04em;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;cursor:pointer;position:relative}
 nav button.on{color:#8fe0d2}
 nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-nav button.live::after{content:"";position:absolute;top:2px;right:calc(50% - 18px);width:8px;height:8px;border-radius:50%;background:var(--org)}
+nav button.live,nav button.live.on{color:#8fe0d2}
+nav button.live span{font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:.06em}
 /* sheet */
 #sheet{position:fixed;inset:0;z-index:10;background:rgba(20,18,20,.6);display:none;align-items:flex-end}
 #sheet.open{display:flex}
@@ -438,9 +439,16 @@ function vStats(){
   <div class="row"><button class="btn grow" data-a="export">Backup exportieren</button><label class="btn grow center">Importieren<input type="file" accept="application/json,.json" data-ch="import" class="vh"></label></div></div>`;
 }
 
+// Laufzeit des aktiven Trainings statt "Training" im Reiter
+function navTime(){const sp=document.querySelector('nav [data-v=train] span');if(!sp)return;
+  if(S.active){const m=Math.max(0,Math.floor((Date.now()-S.active.date)/60000));sp.textContent=`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`}
+  else sp.textContent='Training'}
+setInterval(navTime,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)navTime()});
 function render(){
   $('#main').innerHTML=({train:vTrain,tpl:vTpl,ex:vEx,stats:vStats})[view]();
   document.querySelectorAll('nav [data-v]').forEach(b=>{b.classList.toggle('on',b.dataset.v===view);b.classList.toggle('live',b.dataset.v==='train'&&!!S.active)});
+  navTime();
   renderSheet();timerUI();
 }
 
