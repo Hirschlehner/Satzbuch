@@ -160,6 +160,11 @@ select.mini{width:auto;padding:6px 8px;appearance:none}
 .tpl-c{display:flex!important;align-items:center;gap:10px}
 .tpl-c .tsum{font-size:13px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
 .tpl-it.exp{background:rgba(255,255,255,.035)}
+.chv{display:inline-block;vertical-align:middle;margin-left:6px;color:var(--dim)}
+.chv svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.cc .chv{margin-left:8px;vertical-align:-3px}
+.pen{appearance:none;border:1px solid var(--line);background:transparent;color:var(--muted);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none;padding:0}
+.pen svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* collapsed cards */
 .card.open{scroll-margin-top:calc(var(--st) + 10px)}
 .card.col{cursor:pointer;padding:12px 14px}
@@ -272,6 +277,8 @@ const mmss=t=>`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;
 const rangeStr=o=>o.rmin&&o.rmax?(o.rmin==o.rmax?`${o.rmin}`:`${o.rmin}–${o.rmax}`):o.rmin?`${o.rmin}+`:o.rmax?`≤${o.rmax}`:'';
 function repCls(en,v){const r=num(v);if(!(r>0))return'';const lo=num(en.rmin),hi=num(en.rmax);if(lo&&r<lo)return'lo';if(hi&&r>hi)return'hi';return(lo||hi)?'ok':''}
 const SHORT={'Vordere Schulter':'Vordere','Seitliche Schulter':'Seitliche','Hintere Schulter':'Hintere'};
+const CHEV_UP='<svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5"/></svg>',CHEV_DOWN='<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>';
+const PEN_SVG='<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
 const LINK_SVG='<svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>';
 
 /* ---------- helpers ---------- */
@@ -360,9 +367,9 @@ function exBlock(en,i,lab){
     ?`<button class="sc ${repCls(en,s.r)}${edit&&e.j===j?' sel':''}" data-a="edSet" data-i="${i}" data-j="${j}">${setStr(s)}</button>`
     :`<button class="sc ghost${!edit&&j===next?' nx':''}" data-a="tgtSet" data-i="${i}" data-j="${j}">${j+1}</button>`).join('');
 
-  return`<div class="row"><div class="grow tap" data-a="exInfo" data-id="${en.exId}"><div class="exn">${lab?`<span class="lab">${lab}</span>`:''}${esc(exName(en.exId))}</div>
+  return`<div class="row" style="align-items:flex-start"><div class="grow tap" data-a="closeG"><div class="exn">${lab?`<span class="lab">${lab}</span>`:''}${esc(exName(en.exId))}<span class="chv">${CHEV_UP}</span></div>
     <div class="last small">${lp?`Zuletzt ${dfmt(lp.date)}: <b>${lp.sets.map(setStr).join(' · ')}</b>`:'Erstes Mal'}${prog?' · <span class="prog">↑ Gewicht steigern</span>':''}</div></div>
-    ${photos[en.exId]?`<img class="thumb" src="${photos[en.exId]}" data-a="exInfo" data-id="${en.exId}" alt="">`:''}</div>
+    ${photos[en.exId]?`<img class="thumb" src="${photos[en.exId]}" data-a="exInfo" data-id="${en.exId}" alt="">`:''}<button class="pen" data-a="exInfo" data-id="${en.exId}" aria-label="Übung ansehen und bearbeiten">${PEN_SVG}</button></div>
     <div class="meta"><button class="pill${rs?' rr':''}" data-a="setRange" data-i="${i}">${rs?rs+' Wdh':'+ Wdh-Bereich'}</button>${hasRir?`<span class="pill rr">RIR ${en.rir}</span>`:''}</div>
     ${ex&&ex.notes?`<div class="note small tap" data-a="exInfo" data-id="${en.exId}">${esc(ex.notes)}</div>`:''}
     <div class="scs">${chips}<button class="sc add" data-a="addSet" data-i="${i}" aria-label="Satz hinzufügen">+</button></div>
@@ -383,7 +390,7 @@ function colCard(g,lab,gi){
   const rows=g.map(i=>{const en=a.entries[i],done=en.sets.filter(isDone),rs=rangeStr(en);D+=done.length;T+=en.sets.length;
     return`<div class="crow"><div class="grow"><div class="cn">${lab[i]?`<span class="lab">${lab[i]}</span>`:''}${esc(exName(en.exId))}</div><div class="small muted cs">${done.length?done.map(setStr).join(' · '):(rs?rs+' Wdh · ':'')+en.sets.length+' Sätze offen'}</div></div></div>`}).join('');
   const fin=T&&D===T;
-  return`<div class="card col${g.length>1?' ss':''}${fin?' fin':''}" data-a="openG" data-i="${g[0]}">${g.length>1?`<div class="sstag"><span>Supersatz ${lab[g[0]][0]}</span></div>`:''}<div class="row" style="align-items:flex-start"><div class="grow">${rows}</div><span class="cc">${fin?'✓ ':''}${D}/${T}</span></div></div>`;
+  return`<div class="card col${g.length>1?' ss':''}${fin?' fin':''}" data-a="openG" data-i="${g[0]}">${g.length>1?`<div class="sstag"><span>Supersatz ${lab[g[0]][0]}</span></div>`:''}<div class="row" style="align-items:flex-start"><div class="grow">${rows}</div><span class="cc">${fin?'✓ ':''}${D}/${T}<span class="chv">${CHEV_DOWN}</span></span></div></div>`;
 }
 function vActive(){
   const a=S.active,lab=labels(a.entries),gs=chains(a.entries);
@@ -595,6 +602,7 @@ const A={
   restStop:()=>{if(S.active)delete S.active.rest;save();timerUI()},
   setRange:d=>{const en=S.active.entries[d.i],v=prompt('Wiederholungsbereich (z. B. 8-12):',en.rmin?`${en.rmin}-${en.rmax}`:'');if(v===null)return;
     const m=v.match(/(\d+)\s*[-–]?\s*(\d+)?/);en.rmin=m?m[1]:'';en.rmax=m?(m[2]||m[1]):'';save();render()},
+  closeG:()=>{S.active.open=null;save();render()},
   openG:d=>{S.active.open=Number(d.i);save();render();focusOpen()},
   link:d=>{const e=S.active.entries[d.i];e.link=!e.link;save();render()},
   addEntry:()=>push({type:'pick',q:'',multi:true,sel:[],after:focusOpen,cb:ids=>{const es=S.active.entries;if(es.length)es[es.length-1].link=false;S.active.open=es.length;ids.forEach(id=>es.push(entryFor(id)));save()}}),
